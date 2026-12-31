@@ -1442,6 +1442,8 @@
     }
   };
 
+  const MOMENTS_DATA = { n: '小宝', t: TEMPLATES.friend.t, m: TEMPLATES.friend.m, f: '宇昊' };
+
   const FORTUNES = [
     { badge: 'NO.01 · 上上签', word: '心有星光', desc: '你期待的那件事，正在以比想象更快的速度向你靠近。2027 请放心大胆地向前走。' },
     { badge: 'NO.02 · 上上签', word: '万事胜意', desc: '不必事事强求完美，你想要的答案和刚刚好的温柔，都会在转角稳稳落入怀里。' },
@@ -1471,8 +1473,21 @@
     return JSON.parse(new TextDecoder().decode(bytes));
   };
 
+  function letterUrl(payload) {
+    const root = location.href.split('#')[0].split('?')[0];
+    if (Object.keys(MOMENTS_DATA).every(key => payload[key] === MOMENTS_DATA[key])) {
+      return root + '?2027';
+    }
+    const version = new URLSearchParams(location.search).get('v');
+    const base = root + (version && /^[a-f0-9]{7,40}$/.test(version) ? '?v=' + version : '');
+    return base + '#' + enc(payload);
+  }
+
   function loadData() {
     const hash = location.hash.slice(1);
+    if (hash === '2027' || (!hash && new URLSearchParams(location.search).has('2027'))) {
+      return { ...MOMENTS_DATA, isDefault: false };
+    }
     if (!hash || hash === 'make') return { ...DEFAULT_DATA, isDefault: true };
     try {
       const parsed = dec(hash);
@@ -3364,12 +3379,17 @@
   });
 
   let generatedUrl = '';
+  function invalidateLink() {
+    generatedUrl = '';
+    $('makerResult').classList.remove('show');
+  }
+  $('modalMaker').addEventListener('input', invalidateLink);
   function openMaker() {
     $('mName').value = data.isDefault ? '' : data.n;
     $('mCover').value = data.t;
     $('mMsg').value = data.m;
     $('mFrom').value = data.f;
-    $('makerResult').classList.remove('show');
+    invalidateLink();
     openModal('modalMaker');
   }
   $('btnOpenMaker').addEventListener('click', openMaker);
@@ -3378,6 +3398,7 @@
     btn.addEventListener('click', () => {
       const tpl = TEMPLATES[btn.dataset.tpl];
       if (!tpl) return;
+      invalidateLink();
       $('mCover').value = tpl.t; $('mMsg').value = tpl.m; $('mFrom').value = tpl.f;
       showToast('已填入祝福模板');
     });
@@ -3392,10 +3413,7 @@
       m: $('mMsg').value.trim() || DEFAULT_DATA.m,
       f: $('mFrom').value.trim()
     };
-    const version = new URLSearchParams(location.search).get('v');
-    const base = location.href.split('#')[0].split('?')[0] +
-      (version && /^[a-f0-9]{7,40}$/.test(version) ? '?v=' + version : '');
-    generatedUrl = `${base}#${enc(payload)}`;
+    generatedUrl = letterUrl(payload);
     $('makerUrlText').textContent = generatedUrl;
     $('makerWarn').textContent = location.protocol === 'file:'
       ? '提示：当前是本地文件预览，此链接发给别人打不开。上传到 GitHub Pages / Vercel 后再生成即可直接微信分享。'
