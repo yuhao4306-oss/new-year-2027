@@ -69,50 +69,58 @@
       radial-gradient(100% 70% at 50% 100%, rgba(6, 7, 22, 0.42), transparent 60%);
   }
 
-  /* Countdown Ritual Overlay (3 - 2 - 1) */
+  /* Keep the countdown over the sky without any filtered or painted backdrop. */
   .countdown-layer {
     position: fixed;
     inset: 0;
     z-index: 25;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
     pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.35s ease;
+    visibility: hidden;
+    background: transparent;
+    --digit-size: clamp(80px, min(25vw, 23vh), 164px);
   }
 
-  .countdown-layer.active {
-    opacity: 1;
+  .countdown-layer.active { visibility: visible; }
+
+  .countdown-num, .countdown-sub {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    text-align: center;
+    background: transparent;
+    text-shadow: none;
+    opacity: 0;
   }
 
   .countdown-num {
+    top: calc(46% - var(--digit-size) * 0.6);
     font-family: var(--font-display);
-    font-size: clamp(96px, 24vw, 178px);
-    font-weight: 600;
-    line-height: 1;
-    color: #fff6ea;
-    text-shadow:
-      0 0 24px rgba(248, 226, 198, 0.9),
-      0 0 60px rgba(244, 182, 198, 0.72),
-      0 0 110px rgba(184, 220, 255, 0.36);
-    opacity: 0;
-    transform: scale(0.7);
+    font-weight: 400;
+    font-size: var(--digit-size);
+    font-variant-numeric: lining-nums tabular-nums;
+    line-height: 1.2;
+    color: #fff5e5;
   }
 
-  .countdown-num.pop {
-    animation: countPop 1s ease-out forwards;
-  }
+  .countdown-num.pop { animation: countPop 1s ease-out both; }
+  .countdown-num.pop + .countdown-sub { animation: captionFade 1s ease-in-out both; }
 
   @keyframes countPop {
-    0% { opacity: 0; transform: scale(0.86); filter: blur(6px); }
-    9% { opacity: 1; transform: scale(1.065); filter: blur(0); }
-    22% { transform: scale(0.985); }
-    34% { transform: scale(1.028); }
-    51% { transform: scale(1); }
-    76% { opacity: 1; transform: scale(0.99); filter: blur(0); }
-    100% { opacity: 0; transform: scale(0.91); filter: blur(5px); }
+    0% { opacity: 0; transform: scale(0.94); }
+    10% { opacity: 1; transform: scale(1.035); }
+    22% { transform: scale(0.99); }
+    34% { transform: scale(1.012); }
+    52%, 75% { opacity: 1; transform: scale(1); }
+    100% { opacity: 0; transform: scale(0.98); }
+  }
+
+  @keyframes captionFade {
+    0%, 6%, 100% { opacity: 0; }
+    23%, 75% { opacity: 1; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .countdown-num.pop { animation-name: captionFade; }
   }
 
   button:active:not(:disabled) {
@@ -121,11 +129,15 @@
   }
 
   .countdown-sub {
-    margin-top: 12px;
-    font-size: 13px;
-    letter-spacing: 0.34em;
-    color: rgba(248, 226, 198, 0.85);
-    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.65);
+    top: calc(46% + var(--digit-size) * 0.6 + 14px);
+    padding: 0 16px;
+    font-size: clamp(12px, 3.25vw, 15px);
+    line-height: 1.6;
+    letter-spacing: 0.18em;
+    text-indent: 0.18em;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+    color: rgba(255, 234, 210, 0.88);
   }
 
   /* Top minimal bar */
@@ -568,9 +580,8 @@
   .letter-card.exit {
     opacity: 0;
     pointer-events: none;
-    transform: translate(-50%, -58%) scale(0.84);
-    filter: blur(8px);
-    transition: opacity 0.7s ease, transform 0.8s ease, filter 0.7s ease;
+    transform: translate(-50%, -52%) scale(0.97);
+    transition: opacity 0.13s ease-out, transform 0.16s ease-out;
   }
 
   .letter-card::before {
@@ -2770,7 +2781,6 @@
       if (u >= 1) {
         burstFirework(r.tx, r.ty, r.ci, r.pat, r.playAudio);
         rockets.splice(i, 1);
-        r.onBurst?.();
       }
     }
 
@@ -3027,29 +3037,18 @@
     if (phase === 'countdown' || phase === 'show') return;
     phase = 'countdown';
     meteorQueue.length = 0;
+    meteors.length = 0;
+    sparks.length = 0;
     sound.unlock();
     sound.mixMusic(0.16);
 
     $('letterCard').classList.add('exit');
     $('stage').classList.add('hidden');
 
-    // Warm golden dissolve
-    const cx = W / 2, cy = H / 2;
-    for (let i = 0; i < 72; i++) {
-      const a = R(0, Math.PI * 2);
-      const spd = R(60, 240);
-      sparks.push({
-        x: cx, y: cy, hist: [{ x: cx, y: cy }], maxHist: 7,
-        vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 35,
-        ci: [0, 1, 3, 4][i % 4], coolCi: 1, size: R(2, 3.8),
-        life: R(1.0, 1.8), maxLife: 1.8, grav: 24, drag: 0.96,
-        shimmer: true, willow: false, splitAt: 0, didSplit: false, depth: 1
-      });
-    }
-
     const layer = $('countdownLayer');
     const numEl = $('countdownNum');
     const subEl = $('countdownSub');
+    numEl.classList.remove('pop');
     layer.classList.add('active');
 
     const captions = ['把旧年的温柔收好', '等一场盛大的光亮', '献给最特别的 ' + data.n];
@@ -3064,19 +3063,18 @@
       }, 'countdown');
     });
 
-    // The opening shell is the cue for the title and the music swell.
-    showDirector.at(2430, () => {
-      const shell = launchFirework(W * 0.5, H * 0.29, 'brocadeCrown', true, 0, 0.57);
-      shell.onBurst = () => {
-        layer.classList.remove('active');
-        phase = 'show';
-        sound.mixMusic(1.35);
-        buildSkyText();
-        showDirector.at(1650, () => {
-          $('finaleOverlay').classList.add('show');
-          $('dock').classList.add('show');
-        });
-      };
+    // Keep the last digit clear. The first light appears only once it has faded.
+    showDirector.at(2430, () => sound.playLaunch(0.57), 'countdown');
+    showDirector.at(3000, () => {
+      layer.classList.remove('active');
+      phase = 'show';
+      burstFirework(W * 0.5, H * 0.29, 0, 'brocadeCrown');
+      sound.mixMusic(1.35);
+      buildSkyText();
+      showDirector.at(1650, () => {
+        $('finaleOverlay').classList.add('show');
+        $('dock').classList.add('show');
+      });
     }, 'countdown');
   }
 
